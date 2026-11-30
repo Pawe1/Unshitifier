@@ -1,11 +1,17 @@
 # Unshitifier
 
-A personal Chrome extension built on Manifest V3.
+A personal Manifest V3 Chrome extension that fixes annoying site behavior.
+Toggles are grouped per site in the toolbar popup and apply only on the
+matching pages.
 
-## Status
+## Current fixes
 
-Skeleton build. The intended behavior is not documented yet — this README will
-grow with the spec.
+| Group | Toggle | Where it works | What it does |
+|-------|--------|----------------|--------------|
+| Allegro | Napraw sortowanie | `allegro.pl/kategoria/*` with a price order (`order=w`/`order=d`) in the URL | Reorders the rendered offer cards to match the selected price order |
+
+Live tabs react to toggle changes immediately; pages opened before enabling a
+toggle need a reload.
 
 ## Development
 
@@ -19,11 +25,14 @@ Load as an unpacked extension:
 
 | Path | Purpose |
 |------|---------|
-| `manifest.json` | Extension manifest (MV3) |
-| `background/service-worker.js` | Background service worker |
-| `popup/` | Toolbar popup (HTML/CSS/JS) |
-| `icons/` | Toolbar and store icons |
+| `manifest.json` | Extension manifest (MV3), content script registration |
+| `shared/rules.js` | Per-site groups/toggles registry, shared by popup and content script |
+| `content/content.js` | Content script: starts/stops fixers based on toggles and URL |
+| `content/sites/` | Per-site fixers (currently: `allegro-price-sort`) |
+| `popup/` | Toolbar popup rendering the grouped toggle list |
+| `background/` | Service worker (placeholder) |
+| `icons/` | Toolbar/store icons |
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache License 2.0 - see [LICENSE](LICENSE).

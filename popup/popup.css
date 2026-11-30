@@ -1,24 +1,79 @@
 body {
   margin: 0;
-  min-width: 240px;
-  padding: 16px;
+  width: 250px;
+  background: #1c1c21;
+  color: #dddde3;
   font-family: "Segoe UI", system-ui, sans-serif;
-  background: #1e1e22;
-  color: #eaeaea;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 12px 6px;
 }
 
 h1 {
-  margin: 0 0 8px;
-  font-size: 18px;
-}
-
-.status {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 13px;
-  color: #b8b8c0;
+  font-weight: 600;
 }
 
 .version {
+  font-size: 10px;
+  color: #77777f;
+}
+
+.group {
+  padding: 6px 12px;
+  border-top: 1px solid #2a2a31;
+}
+
+.group h2 {
+  margin: 2px 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a8a94;
+}
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 3px 0;
+  cursor: pointer;
+}
+
+.toggle input {
+  margin: 1px 0 0;
+  width: 11px;
+  height: 11px;
+  accent-color: #e0414d;
+  cursor: pointer;
+}
+
+.texts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.label {
   font-size: 11px;
-  color: #7a7a85;
+  line-height: 1.2;
+}
+
+.desc {
+  font-size: 9.5px;
+  color: #8a8a94;
+  line-height: 1.2;
+}
+
+.hint {
+  margin: 4px 0 10px;
+  padding: 0 12px;
+  font-size: 9.5px;
+  color: #6d6d76;
 }

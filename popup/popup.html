@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
   <head>
     <meta charset="UTF-8" />
     <title>Unshitifier</title>
@@ -7,10 +7,16 @@
   </head>
   <body>
     <main>
-      <h1>Unshitifier</h1>
-      <p class="status" id="status">Skeleton build. Nothing to do yet.</p>
-      <span class="version" id="version"></span>
+      <header>
+        <h1>Unshitifier</h1>
+        <span class="version" id="version"></span>
+      </header>
+      <div id="groups"></div>
+      <p class="hint">
+        Działające taby reagują od ręki; zakładki otwarte przed włączeniem
+        trzeba odświeżyć.
+      </p>
     </main>
-    <script src="popup.js"></script>
+    <script src="popup.js" type="module"></script>
   </body>
 </html>
