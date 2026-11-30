@@ -1,0 +1,9 @@
+# OS and editor noise
+.DS_Store
+Thumbs.db
+
+# Node (if build tooling is added later)
+node_modules/
+
+# Local scratch and logs
+*.log
