@@ -11,7 +11,7 @@ export const GROUPS = [
         id: "allegro-price-sort",
         label: "Napraw sortowanie",
         description: "Wymusza kolejność zgodną z ceną (od najniższej / najwyższej)",
-        // only active on category listings with a price order selected
+        // active on any listing (category, product offers, ...) with a price order selected
         urlMatch: (url) => {
           const order = url.searchParams.get("order");
           return order === "p" || order === "pd";

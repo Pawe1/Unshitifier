@@ -23,7 +23,7 @@
   "permissions": ["storage"],
   "content_scripts": [
     {
-      "matches": ["https://allegro.pl/kategoria/*"],
+      "matches": ["https://allegro.pl/*"],
       "js": ["content/content.js"],
       "type": "module",
       "run_at": "document_idle"

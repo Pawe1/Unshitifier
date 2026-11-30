@@ -1,8 +1,9 @@
 // Unshitifier - Allegro price-sort fixer.
 //
-// Allegro can render the offer list out of order on category pages while the
-// sort selector shows a price order (`order=p` = "cena: od najniższej"
-// ascending, `order=pd` = "cena: od najwyższej" descending). This fixer
+// Allegro can render the offer list out of order on listing pages (category
+// pages, product offer pages) while the sort shows a price order
+// (`order=p` = "cena: od najniższej" ascending, `order=pd` = "cena: od
+// najwyższej" descending). This fixer
 // reorders the rendered offer rows so the visible list matches the selected
 // price order, and keeps a MutationObserver running so the order re-applies
 // on pagination, filtering, and framework re-renders.
