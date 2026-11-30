@@ -1,26 +1,26 @@
 // Unshitifier - Allegro price-sort fixer.
 //
-// Allegro can render the offer list out of order on category pages where a
-// price order is already selected (order=w ascending, order=d descending).
-// This fixer reorders the offer cards inside their shared container so the
-// visible list matches the requested price order.
+// Allegro can render the offer list out of order on category pages while the
+// sort selector shows a price order (`order=p` = "cena: od najniższej"
+// ascending, `order=pd` = "cena: od najwyższej" descending). This fixer
+// reorders the rendered offer rows so the visible list matches the selected
+// price order, and keeps a MutationObserver running so the order re-applies
+// on pagination, filtering, and framework re-renders.
 //
-// How it works:
-// - the results container is located by finding the common parent of several
-//   offer cards
-// - cards are moved (re-inserted) inside that container in price order; other
-//   nodes are left in place
-// - a MutationObserver re-applies the order whenever the page mutates the
-//   list (pagination, filters, framework re-renders)
-//
-// `stop()` only detaches the observer and probes; the current view keeps the
-// fixed order until the next navigation re-renders the list normally.
+// The current markup renders offers as `<article>` elements; in the main
+// listing they sit wrapped in `<li>` rows that share one `<ul>` store. The
+// fixer locates the shared store by walking up from the first offer until
+// some ancestor has at least MIN_CARDS direct child rows each holding an
+// offer, then reorders those rows by their offer price.
 
-const CARD_SELECTOR = ".sw-search-results-card";
-const PRICE_SELECTOR = "[data-autolog-search='listing_price'], .sw-price";
+const OFFER_SELECTOR = "article";
+const LEGACY_OFFER_SELECTOR = ".sw-search-results-card";
+const PRICE_SELECTOR =
+  "[data-autolog-search='listing_price'], .sw-price, p[aria-label*='aktualna cena']";
 
-// Parse "1 234,56" / "129,99" / "129.99" / "1.234" into a number.
-// Returns null when nothing price-like is found.
+const MIN_ROWS = 4;
+const MAX_STORE_DEPTH = 5;
+
 const parsePrice = (raw) => {
   const s = (raw || "").replace(/[^\d.,]/g, "");
   if (s === "") {
@@ -28,117 +28,143 @@ const parsePrice = (raw) => {
   }
   let normalized;
   if (s.lastIndexOf(",") > s.lastIndexOf(".")) {
-    // comma is the decimal separator; dots (if any) are thousands
+    // comma decimal - dots are thousands
     normalized = s.replace(/\./g, "").replace(",", ".");
   } else {
-    // dots are thousands separators only when every group after the first
-    // has exactly three digits; otherwise they are decimal points
+    // dots are thousands only when every group has exactly three digits
     const parts = s.split(".");
-    const allThousands = parts.slice(1).every((p) => p.length === 3);
+    const allThousands = parts.slice(1).every((part) => part.length === 3);
     normalized = allThousands ? s.replace(/\./g, "") : s;
   }
   const value = parseFloat(normalized);
   return Number.isFinite(value) ? value : null;
 };
 
+const isVisible = (el) => {
+  const rect = el.getBoundingClientRect();
+  return rect.width >= 50 && rect.height >= 50;
+};
+
 export const createAllegroPriceSort = (doc) => {
   let observer = null;
   let probe = null;
-  let store = null;
-  let sortedOnce = false;
+  let inFlight = false;
 
-  const priceSortDirection = () => {
+  // +1: "cena: od najniższej", -1: "cena: od najwyższej", 0: other (no-op)
+  const sortDirection = () => {
     const order = new URL(doc.location.href).searchParams.get("order");
-    if (order === "w") return 1;
-    if (order === "d") return -1;
+    if (order === "p") return 1;
+    if (order === "pd") return -1;
     return 0;
   };
 
-  const findStore = () => {
-    const cards = doc.querySelectorAll(CARD_SELECTOR);
-    if (cards.length < 4) return null;
-    const parent = cards[0].parentElement;
-    if (!parent) return null;
-    for (const card of cards) {
-      if (card.parentElement !== parent) return null;
+  // The page can host more than one offer list (main results grid plus
+  // nested widgets). Walk up from the first visible offer and collect every
+  // ancestor whose direct children form at least MIN_ROWS rows, each holding
+  // an offer. The candidate with the most rows wins - that is the main
+  // listing. Returns { store, rows } or null.
+  const findStore = (offers) => {
+    let best = null;
+    let store = offers[0].parentElement;
+    for (let depth = 0; depth < MAX_STORE_DEPTH && store; depth += 1) {
+      const rows = Array.from(store.children).filter((child) =>
+        offers.some((offer) => child.contains(offer))
+      );
+      if (rows.length >= MIN_ROWS && (!best || rows.length > best.rows.length)) {
+        best = { store, rows };
+      }
+      store = store.parentElement;
     }
-    return parent;
+    return best;
   };
 
-  const sortStore = () => {
-    if (!store) return;
-    const dir = priceSortDirection();
-    if (dir === 0) return;
+  const collectRows = () => {
+    const offers = Array.from(
+      doc.querySelectorAll(OFFER_SELECTOR + ", " + LEGACY_OFFER_SELECTOR)
+    ).filter(isVisible);
+    if (offers.length < MIN_ROWS) {
+      return [];
+    }
+    const found = findStore(offers);
+    return found ? [found] : [];
+  };
 
-    const cards = Array.from(store.children).filter((el) =>
-      el.matches(CARD_SELECTOR)
-    );
-    if (cards.length < 4) return;
+  const priceOf = (row) => {
+    const el = row.querySelector(PRICE_SELECTOR);
+    if (!el) {
+      return null;
+    }
+    // The current markup carries the value in aria-label
+    // (e.g. "52,00 zł aktualna cena").
+    return parsePrice(el.getAttribute("aria-label") || el.textContent || "");
+  };
 
-    const priceOf = (card) => {
-      const el = card.querySelector(PRICE_SELECTOR);
-      return el ? parsePrice(el.textContent) : null;
-    };
+  const sortStore = ({ store, rows }) => {
+    const dir = sortDirection();
+    const indexed = rows.map((row, i) => ({ row, i, price: priceOf(row) }));
+    const priced = indexed.filter((r) => r.price != null);
+    const unpriced = indexed.filter((r) => r.price == null);
+    priced.sort((a, b) => dir * (a.price - b.price) || a.i - b.i);
+    const order = priced.concat(unpriced);
 
-    const rows = cards.map((card, index) => ({
-      card,
-      index,
-      price: priceOf(card),
-    }));
-    const priced = rows.filter((r) => r.price !== null);
-    const unpriced = rows.filter((r) => r.price === null);
-    priced.sort((a, b) => dir * (a.price - b.price) || a.index - b.index);
-    const ordered = priced.concat(unpriced);
+    if (order.every((r, k) => r.row === rows[k])) {
+      return; // already in order
+    }
 
-    if (ordered.every((r, i) => r.card === cards[i])) return; // already in order
-
-    // Anchor: the first non-card node after the card block, so the re-inserted
-    // cards stay inside their original region of the layout.
+    // Re-insert the rows into the same store. Node moves happen within one
+    // watched element, and the observer callback re-checks the order, so the
+    // pass is idempotent and never loops.
+    for (const r of order) {
+      r.row.remove();
+    }
     let anchor = null;
-    let seenCard = false;
-    for (const child of Array.from(store.children)) {
-      if (child.matches(CARD_SELECTOR)) {
-        seenCard = true;
-      } else if (seenCard) {
-        anchor = child;
-        break;
+    for (let i = order.length - 1; i >= 0; i--) {
+      store.insertBefore(order[i].row, anchor);
+      anchor = order[i].row;
+    }
+  };
+
+  const apply = () => {
+    if (inFlight) {
+      return;
+    }
+    inFlight = true;
+    try {
+      for (const group of collectRows()) {
+        sortStore(group);
       }
-    }
-
-    for (const row of ordered) {
-      store.insertBefore(row.card, anchor);
-    }
-
-    if (!sortedOnce) {
-      sortedOnce = true;
-      console.log(
-        "[Unshitifier] Allegro: price order applied (" +
-          (dir > 0 ? "asc" : "desc") +
-          ", " +
-          ordered.length +
-          " cards)"
-      );
+    } finally {
+      inFlight = false;
     }
   };
 
   return {
     start() {
-      if (observer) return;
+      if (observer) {
+        return;
+      }
+      observer = new MutationObserver(() => {
+        // apply() re-checks sortDirection(); when the user selects a
+        // non-price order it becomes a cheap no-op.
+        apply();
+      });
       let attempts = 0;
-      const tryStart = () => {
-        probe = null;
-        const found = findStore();
-        if (found) {
-          store = found;
-          observer = new MutationObserver(() => sortStore());
-          observer.observe(found, { childList: true, subtree: true });
-          sortStore();
-        } else if (attempts < 20) {
-          attempts += 1;
-          probe = setTimeout(tryStart, 400);
+      const begin = () => {
+        if (probe) {
+          clearTimeout(probe);
+          probe = null;
+        }
+        const groups = collectRows();
+        if (groups.length) {
+          for (const { store } of groups) {
+            observer.observe(store, { childList: true, subtree: true });
+          }
+          apply();
+        } else if (++attempts < 25) {
+          probe = setTimeout(begin, 400);
         }
       };
-      tryStart();
+      begin();
     },
     stop() {
       if (probe) {
@@ -149,8 +175,6 @@ export const createAllegroPriceSort = (doc) => {
         observer.disconnect();
         observer = null;
       }
-      store = null;
-      sortedOnce = false;
     },
   };
 };
