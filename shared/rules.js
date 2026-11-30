@@ -10,11 +10,11 @@ export const GROUPS = [
       {
         id: "allegro-price-sort",
         label: "Napraw sortowanie",
-        description: "Wymusza w listingu kolejność zgodną z wybraną ceną (order=w/d)",
+        description: "Wymusza kolejność zgodną z ceną (od najniższej / najwyższej)",
         // only active on category listings with a price order selected
         urlMatch: (url) => {
           const order = url.searchParams.get("order");
-          return order === "w" || order === "d";
+          return order === "p" || order === "pd";
         },
       },
     ],
