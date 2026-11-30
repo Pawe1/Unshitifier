@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Unshitifier",
-  "description": "Work in progress. Personal Chrome extension.",
+  "description": "Per-site browsing fixes - a small, personal Chrome extension.",
   "version": "0.1.0",
   "action": {
     "default_title": "Unshitifier",
@@ -20,5 +20,13 @@
   "background": {
     "service_worker": "background/service-worker.js"
   },
-  "permissions": ["activeTab"]
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://allegro.pl/kategoria/*"],
+      "js": ["content/content.js"],
+      "type": "module",
+      "run_at": "document_idle"
+    }
+  ]
 }
