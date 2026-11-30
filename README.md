@@ -9,6 +9,7 @@ matching pages.
 | Group | Toggle | Where it works | What it does |
 |-------|--------|----------------|--------------|
 | Allegro | Napraw sortowanie | `allegro.pl/kategoria/*` with a price order (`order=w`/`order=d`) in the URL | Reorders the rendered offer cards to match the selected price order |
+| Ceneo | Domyślnie od najtańszych | `ceneo.pl` pages with the sort dropdown | Selects the "ceny: najniższej" sort on page load |
 
 Live tabs react to toggle changes immediately; pages opened before enabling a
 toggle need a reload.

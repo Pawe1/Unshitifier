@@ -27,6 +27,12 @@
       "js": ["content/content.js"],
       "type": "module",
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.ceneo.pl/*"],
+      "js": ["content/content.js"],
+      "type": "module",
+      "run_at": "document_idle"
     }
   ]
 }

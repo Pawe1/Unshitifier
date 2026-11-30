@@ -19,6 +19,17 @@ export const GROUPS = [
       },
     ],
   },
+  {
+    name: "Ceneo",
+    hosts: ["ceneo.pl"],
+    toggles: [
+      {
+        id: "ceneo-default-sort",
+        label: "Domyślnie od najtańszych",
+        description: "Sortowanie ceny: od najniższej",
+      },
+    ],
+  },
 ];
 
 export function matchesGroup(group, url) {

@@ -4,9 +4,11 @@
 
 import { GROUPS, matchesGroup } from "../shared/rules.js";
 import { createAllegroPriceSort } from "./sites/allegro-price-sort.js";
+import { createCeneoDefaultSort } from "./sites/ceneo-default-sort.js";
 
 const FIXERS = {
   "allegro-price-sort": createAllegroPriceSort,
+  "ceneo-default-sort": createCeneoDefaultSort,
 };
 
 const url = new URL(location.href);
